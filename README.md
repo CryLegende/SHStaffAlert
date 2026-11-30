@@ -4,7 +4,7 @@
 
 # SHStaffAlert
 
-*/staffalert : envoie un message à tous les membres du staff connectés.*
+*Envoie un message à tous les membres du staff connectés (/staffalert).*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,11 +14,15 @@
 
 ## Présentation
 
-/staffalert : envoie un message à tous les membres du staff connectés.
+Envoie un message à tous les membres du staff connectés (/staffalert).
 
 Utilisé sur : **Opale**.
 
 Avec **SHNetwork** (facultatif), l'alerte atteint le staff de tous les serveurs du réseau. Sans SHNetwork, ou avec `reseau.actif: false`, seuls les staffs du serveur la reçoivent.
+
+## Dépendances
+
+- Optionnelles : `SHNetwork` (mode réseau)
 
 ## Commandes
 
@@ -27,7 +31,7 @@ Avec **SHNetwork** (facultatif), l'alerte atteint le staff de tous les serveurs 
 | `/staffalert <message>` | `/shstaffalert <message>` | Envoie un message à tous les staffs connectés. | `shstaffalert.use` |
 | `/shstaffalert reload` | — | Recharge `config.yml` et `messages.yml` ; si un fichier est illisible, l'ancienne configuration reste active. Doit être le seul argument. | `shstaffalert.admin.reload` |
 
-`/shstaffalert <message>` est l'ancienne forme de `/staffalert` : d'autres plugins l'appellent en console, elle continue de fonctionner. Sans argument, les deux commandes affichent une ligne d'usage qui ne liste que ce que l'expéditeur peut faire.
+`/shstaffalert <message>` fait la même chose que `/staffalert` : d'autres plugins l'appellent en console. Sans argument, les deux commandes affichent une ligne d'usage qui ne liste que ce que l'expéditeur peut faire.
 
 ## Permissions
 
