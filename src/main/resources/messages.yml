@@ -10,6 +10,11 @@ no-permission: "&cVous n'avez pas la permission d'utiliser cette commande."
 
 # Commande sans message
 usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e{commands}&7."
+# Formes de la commande insérées dans {commands}, selon les permissions de l'expéditeur
+usage-send: "/staffalert <message>"
+usage-reload: "/shstaffalert reload"
+# Placé entre deux formes
+usage-separator: " | "
 
 # /shstaffalert reload
 reloaded: "&7&l« &a&lSH &8&l» &7Configuration &arechargée&7. La clé &ereseau.actif &7de config.yml demande un redémarrage."

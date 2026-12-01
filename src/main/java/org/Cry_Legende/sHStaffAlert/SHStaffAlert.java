@@ -15,24 +15,33 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.StringUtil;
 
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 
 public class SHStaffAlert extends JavaPlugin {
 
+    /** Réglages de config.yml, remplacés d'un bloc au rechargement. */
+    private volatile YamlConfiguration config = new YamlConfiguration();
     private volatile Messages messages;
     /** Les autres serveurs du réseau ; null sans SHNetwork. */
     private AlertNetwork network;
 
     @Override
     public void onEnable() {
-        // Charger ou générer le config.yml
-        saveDefaultConfig();
+        // config.yml, créé ou complété par les options nouvelles du jar
+        try {
+            config = FichierConfig.charger(this, "config.yml");
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().warning("config.yml illisible, réglages du jar utilisés : " + e.getMessage());
+            config = jarConfig();
+        }
         // Crée messages.yml au premier démarrage, avec les textes de l'ancienne section messages: de config.yml
-        Messages.prepare(this);
+        Messages.prepare(this, config);
         try {
             messages = Messages.load(this);
         } catch (IOException | InvalidConfigurationException e) {
@@ -52,12 +61,25 @@ public class SHStaffAlert extends JavaPlugin {
     public void onDisable() {
     }
 
+    /** config.yml du jar, quand celui du serveur est illisible au démarrage. */
+    private YamlConfiguration jarConfig() {
+        YamlConfiguration jar = new YamlConfiguration();
+        try (InputStream in = getResource("config.yml")) {
+            if (in != null) {
+                jar.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+            }
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().warning("config.yml du jar illisible : " + e.getMessage());
+        }
+        return jar;
+    }
+
     /**
      * Passe en mode réseau si SHNetwork est installé et 'reseau.actif' est vrai. La classe qui touche à SHNetwork
      * n'est résolue qu'ici : sans lui, rien n'est chargé et l'alerte reste locale.
      */
     private void enableNetwork() {
-        if (!getConfig().getBoolean("reseau.actif", true)) return;
+        if (!config.getBoolean("reseau.actif")) return;
         if (!Bukkit.getPluginManager().isPluginEnabled("SHNetwork")) return;
         try {
             AlertNetwork net = ShNetworkAlerts.open();
@@ -80,26 +102,30 @@ public class SHStaffAlert extends JavaPlugin {
         }
 
         // Vérifier le paramètre pour l'envoi dans la console
-        if (getConfig().getBoolean("settings.log_to_console", false)) {
+        if (config.getBoolean("settings.log_to_console")) {
             getLogger().info(message);
         }
     }
 
     /**
-     * Relit config.yml et messages.yml. Les deux sont lus à part et ne remplacent l'état en cours que s'ils sont
-     * valides ; sinon l'ancienne configuration reste active et le message donne le fichier et l'erreur.
+     * Relit config.yml et messages.yml, complétés par les options nouvelles du jar. Les deux sont lus à part et ne
+     * remplacent l'état en cours que s'ils sont valides ; sinon l'ancienne configuration reste active et le message
+     * donne le fichier et l'erreur.
      */
     private void reload(CommandSender sender) {
         String file = "config.yml";
         try {
-            new YamlConfiguration().load(new File(getDataFolder(), file));
+            YamlConfiguration loadedConfig = FichierConfig.charger(this, file);
             file = "messages.yml";
             Messages loaded = Messages.load(this);
-            reloadConfig();
+            config = loadedConfig;
             messages = loaded;
             send(sender, "reloaded");
         } catch (IOException | InvalidConfigurationException e) {
-            String error = e.getMessage() == null ? e.toString() : e.getMessage().lines().findFirst().orElse("");
+            // L'erreur du lecteur YAML, sans le nom du fichier ajouté par FichierConfig
+            Throwable source = e.getCause() instanceof InvalidConfigurationException ? e.getCause() : e;
+            String error = source.getMessage() == null ? source.toString()
+                    : source.getMessage().lines().findFirst().orElse("");
             getLogger().warning(file + " illisible, l'ancienne configuration reste active : " + error);
             send(sender, "reload-failed", "file", file, "error", error);
         }
@@ -134,15 +160,16 @@ public class SHStaffAlert extends JavaPlugin {
                 // Une ligne d'usage qui ne liste que ce que l'expéditeur peut faire
                 List<String> usage = new ArrayList<>();
                 if (canSend) {
-                    usage.add("/staffalert <message>");
+                    usage.add(messages.raw("usage-send"));
                 }
                 if (root && sender.hasPermission("shstaffalert.admin.reload")) {
-                    usage.add("/shstaffalert reload");
+                    usage.add(messages.raw("usage-reload"));
                 }
+                usage.removeIf(String::isEmpty);
                 if (usage.isEmpty()) {
                     send(sender, "no-permission");
                 } else {
-                    send(sender, "usage", "commands", String.join(" | ", usage));
+                    send(sender, "usage", "commands", String.join(messages.raw("usage-separator"), usage));
                 }
                 return true;
             }

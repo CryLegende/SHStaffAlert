@@ -33,13 +33,13 @@ final class Messages {
      * Crée messages.yml s'il n'existe pas : le fichier du jar, dont les textes sont remplacés par ceux de l'ancienne
      * section messages: de config.yml quand elle existe (clés no_permission et incorrect_usage).
      */
-    static void prepare(JavaPlugin plugin) {
+    static void prepare(JavaPlugin plugin, YamlConfiguration config) {
         File file = new File(plugin.getDataFolder(), "messages.yml");
         if (file.exists()) {
             return;
         }
         plugin.saveResource("messages.yml", false);
-        ConfigurationSection legacy = plugin.getConfig().getConfigurationSection("messages");
+        ConfigurationSection legacy = config.getConfigurationSection("messages");
         if (legacy == null) {
             return;
         }
@@ -70,10 +70,12 @@ final class Messages {
         return changed;
     }
 
-    /** Lit messages.yml ; lève l'erreur YAML telle quelle pour que l'appelant garde l'ancien état. */
+    /**
+     * Lit messages.yml, complété par les textes nouveaux du jar ; lève l'erreur YAML pour que l'appelant garde
+     * l'ancien état.
+     */
     static Messages load(JavaPlugin plugin) throws IOException, InvalidConfigurationException {
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.load(new File(plugin.getDataFolder(), "messages.yml"));
+        YamlConfiguration yaml = FichierConfig.charger(plugin, "messages.yml");
         return merge(yaml, jarDefaults(plugin));
     }
 
@@ -102,6 +104,11 @@ final class Messages {
         } catch (IOException e) {
             return new YamlConfiguration();
         }
+    }
+
+    /** Texte brut de la clé, sans traduction des couleurs, pour l'insérer dans un autre message ; "" si vide. */
+    String raw(String key) {
+        return texts.getOrDefault(key, "");
     }
 
     /** Message de la clé ; chaque paire de {@code values} est un {nom} à remplacer par sa valeur. Null si vide. */
